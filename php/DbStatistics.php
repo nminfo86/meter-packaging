@@ -1,6 +1,7 @@
 <?php
 require_once "Database.php";
 require_once "Config.php";
+require_once "BarcodeFormat.php";
 
 
 
@@ -58,11 +59,72 @@ class DbStatistics {
         ");
         $stmt->execute([':barcode' => $barcode]);
         
-        if ($stmt->rowCount() > 0) {
-            echo json_encode(["state" => "s", "item_type" => "meter", "data" => $stmt->fetch(PDO::FETCH_ASSOC)]);
-        } else {
-            echo json_encode(["state" => "f", "message" => "Enregistrement introuvable."]);
+        $meter = $stmt->fetch(PDO::FETCH_ASSOC);
+        echo json_encode([
+            "state" => "s",
+            "item_type" => "meter",
+            "data" => $meter === false ? null : $meter,
+            "history" => self::getMeterHistory($barcode, self::detectCodeType($barcode, $conn))
+        ]);
+    }
+
+    static function detectCodeType($barcode, $conn) {
+        $stmt = $conn->query("SELECT meter_type, model_code FROM meter_type");
+        while ($type = $stmt->fetch(PDO::FETCH_ASSOC)) {
+            // History searches accept all production years; packing keeps its year limits.
+            if (BarcodeFormat::validate($barcode, $type['meter_type'], $type['model_code'], false)['valid']) {
+                return '1';
+            }
         }
+        return '0';
+    }
+
+    static function getMeterHistory($barcode, $codeType) {
+        if (!function_exists('curl_init')) {
+            error_log("MES API: PHP cURL extension is not available.");
+            return ["state" => "error", "message" => "Historique MES indisponible : extension cURL non activée."];
+        }
+
+        $url = rtrim(Config::$mes_api_base_url, '/') . '/api/Currency/GetOperateMXData?' .
+            http_build_query(['Barcode' => $barcode, 'CodeType' => $codeType]);
+        $curl = curl_init($url);
+        if ($curl === false) {
+            error_log("MES API: unable to initialize cURL.");
+            return ["state" => "error", "message" => "Impossible de préparer la requête MES."];
+        }
+        curl_setopt_array($curl, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 3,
+            CURLOPT_TIMEOUT => 10,
+            CURLOPT_HTTPHEADER => ['Accept: application/json']
+        ]);
+        $body = curl_exec($curl);
+        $httpStatus = curl_getinfo($curl, CURLINFO_HTTP_CODE);
+        $curlError = curl_error($curl);
+        curl_close($curl);
+
+        if ($body === false || $httpStatus !== 200) {
+            error_log("MES API request failed (HTTP $httpStatus): $curlError");
+            return ["state" => "error", "message" => "Impossible de récupérer l'historique MES."];
+        }
+
+        $result = json_decode($body, true);
+        if (!is_array($result) || !isset($result['status'], $result['success'], $result['response']) ||
+            $result['status'] !== 200 || !is_bool($result['success']) || !is_array($result['response']) ||
+            (count($result['response']) > 0 && array_keys($result['response']) !== range(0, count($result['response']) - 1)) ||
+            $result['success'] !== (count($result['response']) > 0)) {
+            error_log("MES API returned an error or invalid response.");
+            return ["state" => "error", "message" => "Le serveur MES a renvoyé une réponse invalide ou une erreur."];
+        }
+
+        foreach ($result['response'] as $record) {
+            if (!is_array($record)) {
+                error_log("MES API returned an invalid history record.");
+                return ["state" => "error", "message" => "Le serveur MES a renvoyé une réponse invalide."];
+            }
+        }
+
+        return ["state" => "s", "records" => $result['response']];
     }
 
     // 2. Rechercher un carton spécifique

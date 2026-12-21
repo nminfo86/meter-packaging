@@ -54,6 +54,10 @@ class Config {
 
 //********************************** CONFIG VARIABLES ************************************//
 
+    // URL de base du serveur MES, accessible depuis le serveur PHP.
+    // Utiliser http://localhost:8090 si le MES est sur la même machine.
+    public static $mes_api_base_url = "http://192.168.1.200:8090";
+
     // The path of the log file ,
     // this variable is used in functions.php/addTrace()
     public static $log_file_path= "/logs/my-logs.log";
