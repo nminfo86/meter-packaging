@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.10.0",
+    "date": "2026-12-21",
+    "label": "MES meter movement history",
+    "changes": [
+      "Add MES movement history to meter traceability searches, including meters without a packaging record",
+      "Automatically detect the MES code type using the configured manufacturer and known meter models, accepting all production years for history searches",
+      "Display movements from oldest to newest in a styled table with clickable barcodes",
+      "Configure the MES server URL in Config.php and report history lookup errors separately from packaging details"
+    ],
+    "db_migrations": []
+  },
+  {
     "version": "1.9.0",
     "date": "2026-11-18",
     "label": "barcode format validation (manufacturer, year, model)",

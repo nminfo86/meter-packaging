@@ -2,6 +2,7 @@
 require_once "Database.php";
 require_once "functions.php";
 require_once "Config.php";
+require_once "BarcodeFormat.php";
 
 if (isset($_POST['function'])) {
     if ($_POST['function'] == "getMeterTypes") {
@@ -47,47 +48,7 @@ class DbServices {
     // Voir incident production : un code-barres mal formé ("858526200902") a créé
     // un carton fantôme BX-SGT34-K-85-00001 et faussé l'ordre des cartons en palette.
     private static function validateBarcodeFormat($barcode, $typeName, $modelCode) {
-        // 1. Longueur stricte (ex : 12 chiffres)
-        if (strlen($barcode) !== Config::$barcode_length) {
-            return [
-                "valid" => false,
-                "message" => "Code-barres invalide : longueur attendue " . Config::$barcode_length . " chiffres (reçu : " . strlen($barcode) . ")."
-            ];
-        }
-
-        // 2. Uniquement des chiffres
-        if (!preg_match('/^\d+$/', $barcode)) {
-            return ["valid" => false, "message" => "Code-barres invalide : seuls des chiffres sont autorisés."];
-        }
-
-        // 3. Code fabricant (2 premiers chiffres) doit être dans la liste blanche
-        $manufacturerCode = substr($barcode, 0, 2);
-        if (!in_array($manufacturerCode, Config::$valid_manufacturer_codes, true)) {
-            return ["valid" => false, "message" => "Code-barres invalide : fabricant inconnu (code $manufacturerCode)."];
-        }
-
-        // 4. Année de production (3ème et 4ème chiffres) doit être dans une plage réaliste
-        $yearCode = substr($barcode, 2, 2);
-        $currentYear = intval(date('y'));
-        $minYear = Config::$production_year_min;
-        $maxYear = $currentYear + 1; // tolère la production anticipée de l'année suivante
-        $yearInt = intval($yearCode);
-        if ($yearInt < $minYear || $yearInt > $maxYear) {
-            return ["valid" => false, "message" => "Code-barres invalide : année de production incorrecte ($yearCode)."];
-        }
-
-        // 5. Code modèle (à partir du 5ème chiffre) doit correspondre au type sélectionné
-        $modelCodeStr = strval($modelCode);
-        $codeLength = strlen($modelCodeStr);
-        $scannedModelCode = substr($barcode, 4, $codeLength);
-        if ($scannedModelCode !== $modelCodeStr) {
-            return [
-                "valid" => false,
-                "message" => "Code-barres invalide : ce compteur n'est pas un $typeName (code trouvé : $scannedModelCode, attendu : $modelCodeStr)."
-            ];
-        }
-
-        return ["valid" => true];
+        return BarcodeFormat::validate($barcode, $typeName, $modelCode);
     }
 
     // FONCTION PRIVÉE UTILITAIRE : Cherche un carton ouvert ou en crée un

@@ -175,3 +175,77 @@ footer {
     margin: 0 !important;
     border: none !important;
 }
+
+#Traca .mes-history-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+    color: #52657a;
+    font-size: 0.9rem;
+}
+
+#Traca .mes-history-summary span {
+    margin-left: auto;
+    padding: 0.2rem 0.65rem;
+    border-radius: 1rem;
+    background: #e8f1fb;
+    color: #175a95;
+    font-weight: 600;
+}
+
+#Traca .mes-history-table-wrap {
+    border: 1px solid #dce5ef;
+    border-radius: 0.5rem;
+}
+
+#Traca .mes-history-table {
+    font-size: 0.9rem;
+    color: #27394b;
+}
+
+#Traca .mes-history-table thead {
+    background: #263f59;
+    color: #fff;
+}
+
+#Traca .mes-history-table th,
+#Traca .mes-history-table td {
+    padding: 0.85rem 1rem;
+    vertical-align: middle;
+    border-top: 1px solid #e6edf4;
+}
+
+#Traca .mes-history-table thead th {
+    border: 0;
+    white-space: nowrap;
+}
+
+#Traca .mes-history-table tbody tr:nth-child(even) {
+    background: #f6f9fc;
+}
+
+#Traca .mes-history-table tbody tr:hover {
+    background: #eaf3fc;
+}
+
+#Traca .mes-history-date {
+    white-space: nowrap;
+    color: #52657a;
+}
+
+#Traca .mes-history-serial {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #075dab;
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+#Traca .mes-history-serial:hover,
+#Traca .mes-history-serial:focus {
+    color: #003e77;
+}

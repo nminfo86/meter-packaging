@@ -16,13 +16,17 @@ $(document).ready(function () {
         }
     });
 
+    $("#trackResult").on("click", ".mes-history-serial", function () {
+        quickTrack($(this).attr("data-serial"));
+    });
+
     // Gestion du switch "Activer la recherche manuelle"
     $("#enableAutocomplete").change(function() {
         if ($(this).is(":checked")) {
             $("#trackBarcode").attr("placeholder", "Tapez une partie du code, carton ou palette...");
             $("#trackBarcode").focus();
         } else {
-            $("#trackBarcode").attr("placeholder", "Scanner Code-barres, Carton (BX-) ou Palette (PL-)");
+            $("#trackBarcode").attr("placeholder", "Scanner numéro de série, code-barres, carton (BX-) ou palette (PL-)");
             $("#trackBarcode").focus();
         }
     });
@@ -100,13 +104,14 @@ function doTrack() {
                 // ==========================================
                 if (res.item_type === "meter") {
                     let d = res.data;
-                    let boxText = d.box_number ? `<a href="javascript:void(0);" onclick="quickTrack('${d.box_number}')" class="font-weight-bold text-primary text-decoration-none"><i class="fas fa-link"></i> ${d.box_number}</a>` : '<span class="text-danger">Pas encore en carton</span>';
-                    let palText = d.palette_number ? `<a href="javascript:void(0);" onclick="quickTrack('${d.palette_number}')" class="font-weight-bold text-success text-decoration-none"><i class="fas fa-link"></i> ${d.palette_number}</a>` : '<span class="text-warning">Pas encore palettisé</span>';
-                    let statusBadge = d.meter_status === 'wait'
-                        ? '<span class="badge badge-warning">En attente</span>'
-                        : '<span class="badge badge-success">Emballé</span>';
+                    if (d) {
+                        let boxText = d.box_number ? `<a href="javascript:void(0);" onclick="quickTrack('${d.box_number}')" class="font-weight-bold text-primary text-decoration-none"><i class="fas fa-link"></i> ${d.box_number}</a>` : '<span class="text-danger">Pas encore en carton</span>';
+                        let palText = d.palette_number ? `<a href="javascript:void(0);" onclick="quickTrack('${d.palette_number}')" class="font-weight-bold text-success text-decoration-none"><i class="fas fa-link"></i> ${d.palette_number}</a>` : '<span class="text-warning">Pas encore palettisé</span>';
+                        let statusBadge = d.meter_status === 'wait'
+                            ? '<span class="badge badge-warning">En attente</span>'
+                            : '<span class="badge badge-success">Emballé</span>';
 
-                    html = `
+                        html = `
                         <div class="card flat-card">
                             <div class="card-header flat-card-header font-weight-bold">
                                 <i class="fas fa-tachometer-alt"></i> Détails du Compteur
@@ -122,6 +127,10 @@ function doTrack() {
                                 </div>
                             </div>
                         </div>`;
+                    } else {
+                        html = '<div class="alert alert-info">Aucun enregistrement d’emballage trouvé pour cet identifiant.</div>';
+                    }
+                    html += renderMeterHistory(res.history);
                 }
 
                 // ==========================================
@@ -238,6 +247,50 @@ function quickTrack(identifier) {
     doTrack();
     // Scroll tout en haut au besoin
     window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function escapeHistoryValue(value) {
+    return $('<div>').text(value == null ? '' : String(value)).html();
+}
+
+function renderMeterHistory(history) {
+    let content;
+    if (history.state === 'error') {
+        content = `<div class="alert alert-warning mb-0">${escapeHistoryValue(history.message)}</div>`;
+    } else if (history.records.length === 0) {
+        content = '<div class="alert alert-info mb-0">Aucun mouvement MES trouvé pour cet identifiant.</div>';
+    } else {
+        // The MES API returns records newest first, regardless of timestamp format.
+        const rows = history.records.slice().reverse().map(record => {
+            const serial = record.BARCODE
+                ? $('<button>', { type: 'button', class: 'mes-history-serial' })
+                    .attr('data-serial', record.BARCODE).text(record.BARCODE).prop('outerHTML')
+                : '';
+            return `<tr>
+                <td class="mes-history-date">${escapeHistoryValue(record.LOGDATE)}</td>
+                <td>${serial}</td>
+                <td>${escapeHistoryValue(record.PRODUCEORDERNAME)}</td>
+                <td>${escapeHistoryValue(record.OPERATEINFO)}</td>
+                <td>${escapeHistoryValue(record.OPERATERESULT)}</td>
+                <td>${escapeHistoryValue(record.TFNAME)}</td>
+                <td>${escapeHistoryValue(record.USERLINEID)}</td>
+            </tr>`;
+        }).join('');
+        content = `<div class="mes-history-summary"><i class="fas fa-sort-amount-down-alt"></i> Du premier au dernier mouvement <span>${history.records.length} mouvement(s)</span></div>
+        <div class="table-responsive mes-history-table-wrap">
+            <table class="table mes-history-table mb-0">
+                <thead><tr>
+                    <th scope="col">Date</th><th scope="col">Barecode</th><th scope="col">Ordre de production</th>
+                    <th scope="col">Opération</th><th scope="col">Résultat</th><th scope="col">Processus</th><th scope="col">Ligne</th>
+                </tr></thead>
+                <tbody>${rows}</tbody>
+            </table>
+        </div>`;
+    }
+    return `<div class="card flat-card mt-3">
+        <div class="card-header flat-card-header font-weight-bold"><i class="fas fa-history"></i> Historique des mouvements MES</div>
+        <div class="card-body">${content}</div>
+    </div>`;
 }
 
 function getSpecialList(listType) {

@@ -31,7 +31,7 @@ require_once (__DIR__ . "/php/DbServices.php");
                         </div>
                         
                         <div class="input-group input-group-lg mb-3">
-                            <input type="text" id="trackBarcode" class="form-control text-center flat-input" placeholder="Scanner Code-barres, Carton (BX-) ou Palette (PL-)">
+                            <input type="text" id="trackBarcode" class="form-control text-center flat-input" placeholder="Scanner numéro de série, code-barres, carton (BX-) ou palette (PL-)">
                             <div class="input-group-append">
                                 <button class="btn btn-primary flat-btn font-weight-bold" type="button" id="btnTrack">
                                     <i class="fas fa-search"></i> Chercher
